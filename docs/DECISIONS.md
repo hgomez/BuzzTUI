@@ -199,6 +199,33 @@ dereferenced).
 
 ---
 
+## D-011 — CI supply-chain hardening (Plumber)
+
+**Status:** accepted
+
+**Context:** `plumber analyze` (CI/CD security scanner) flagged the CI: two
+third-party actions below the trusted-owner / ≥20000★ policy (ISSUE-713), an
+unprotected `main` branch (ISSUE-501), `actions/checkout` persisting the token
+in `.git/config` (ISSUE-307), and an over-scoped `GITHUB_TOKEN`.
+
+**Decision:**
+- `.plumber.yaml` is an overlay (`extends: plumber:default`) that trusts
+  `Swatinem/rust-cache` and `dtolnay/rust-toolchain` by exact `owner/repo` —
+  both widely adopted and SHA-pinned (D-010) — via `trustedGithubActions` with
+  `includePlumberDefaults: true` so the curated orgs are kept.
+- Branch protection on `main`: require the CI status checks, block force-push
+  and branch deletion, enforce for admins, but **no** required pull-request
+  reviews (solo maintainer keeps the direct-push workflow).
+- `actions/checkout` sets `persist-credentials: false`; the workflow declares a
+  least-privilege `permissions: contents: read`.
+
+**Consequences:** Plumber score 97/100; all HIGH/CRIT findings resolved. The
+remaining LOW, unverified item is `dtolnay/rust-toolchain` fetching `sh.rustup`
+(at runtime, no checksum) — inherent to that action. Reaching 100/100 would
+require vendoring the action or running the job in a pinned Rust container.
+
+---
+
 ## Known limitations (not decisions, but worth tracking)
 
 - No LinkedIn public API → data must be exported manually.

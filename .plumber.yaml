@@ -1,0 +1,16 @@
+# Plumber overlay config. Inherits every control from Plumber's baseline;
+# only the overrides are written here (see docs/DECISIONS.md, D-010/D-011).
+extends: plumber:default
+version: "2.0"
+
+github:
+  controls:
+    githubActionMustComeFromAuthorizedSources:
+      # Keep Plumber's curated trusted orgs, and additionally trust the two
+      # third-party Rust actions our CI uses. They are widely adopted and
+      # well-maintained but sit below the default minimumStars (20000) floor,
+      # and are pinned to a commit SHA in .github/workflows/ci.yml.
+      includePlumberDefaults: true
+      trustedGithubActions:
+        - Swatinem/rust-cache
+        - dtolnay/rust-toolchain
