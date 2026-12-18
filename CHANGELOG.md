@@ -1,0 +1,40 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+> BuzzTUI is pre-release (no tags yet). `0.1.0` is the current development
+> baseline; anything not yet cut into a version goes under `[Unreleased]`.
+
+## [Unreleased]
+
+### Added
+- `AGENTS.md` — guidance for AI coding agents and contributors.
+- `docs/DECISIONS.md` — decision log (context/rationale for key choices).
+- Commit & PR conventions (Conventional Commits) documented in `AGENTS.md`.
+- This `CHANGELOG.md`.
+
+## [0.1.0]
+
+Initial baseline of BuzzTUI — a LinkedIn statistics TUI dashboard.
+
+### Added
+- Rust + Ratatui terminal dashboard for LinkedIn statistics.
+- KPI cards: followers, impressions, profile views, reactions (last 30 days),
+  each with a delta vs the previous month (▲ green / ▼ red).
+- 12-month growth chart (new followers gained per month, bars).
+- Sparklines for follower trend and engagement rate, plus an engagement gauge.
+- Monthly breakdown table with a keyboard-selected month.
+- Keyboard shortcuts: `←`/`→` (month), `R` (reload), `Q`/`Esc` (quit).
+- Sample-dataset fallback when `data/stats.json` is missing or invalid.
+- `tools/convert_linkedin.py`: converts a LinkedIn export (CSV/XLSX/ZIP) into
+  `stats.json`; keyword-driven column detection, with a `--selftest` mode.
+- Unit tests (Rust, `TestBackend`) and converter selftest (Python).
+
+### Notes
+- Entire project is in **English**; numbers use comma thousands separators.
+- Crate/binary named `buzztui`; the TUI header shows "BuzzTUI".
+- Data is offline: LinkedIn has no simple public API, so stats come from a manual
+  data export (see `docs/DECISIONS.md`, D-001).

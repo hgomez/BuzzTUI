@@ -1,0 +1,20 @@
+{
+  "profile": {
+    "name": "Henri",
+    "headline": "Rust developer · Open source"
+  },
+  "months": [
+    { "label": "Jan", "total_followers": 860,  "new_followers": 18, "impressions": 12400, "profile_views": 140, "reactions": 260,  "engagement_rate": 2.1 },
+    { "label": "Feb", "total_followers": 885,  "new_followers": 25, "impressions": 14200, "profile_views": 165, "reactions": 310,  "engagement_rate": 2.2 },
+    { "label": "Mar", "total_followers": 917,  "new_followers": 32, "impressions": 16800, "profile_views": 190, "reactions": 380,  "engagement_rate": 2.3 },
+    { "label": "Apr", "total_followers": 945,  "new_followers": 28, "impressions": 18500, "profile_views": 210, "reactions": 420,  "engagement_rate": 2.3 },
+    { "label": "May", "total_followers": 986,  "new_followers": 41, "impressions": 22400, "profile_views": 260, "reactions": 520,  "engagement_rate": 2.3 },
+    { "label": "Jun", "total_followers": 1041, "new_followers": 55, "impressions": 27900, "profile_views": 310, "reactions": 640,  "engagement_rate": 2.3 },
+    { "label": "Jul", "total_followers": 1079, "new_followers": 38, "impressions": 30100, "profile_views": 330, "reactions": 700,  "engagement_rate": 2.3 },
+    { "label": "Aug", "total_followers": 1126, "new_followers": 47, "impressions": 33800, "profile_views": 365, "reactions": 790,  "engagement_rate": 2.3 },
+    { "label": "Sep", "total_followers": 1188, "new_followers": 62, "impressions": 37600, "profile_views": 410, "reactions": 880,  "engagement_rate": 2.3 },
+    { "label": "Oct", "total_followers": 1259, "new_followers": 71, "impressions": 41200, "profile_views": 455, "reactions": 970,  "engagement_rate": 2.4 },
+    { "label": "Nov", "total_followers": 1317, "new_followers": 58, "impressions": 43800, "profile_views": 480, "reactions": 1040, "engagement_rate": 2.4 },
+    { "label": "Dec", "total_followers": 1401, "new_followers": 84, "impressions": 46500, "profile_views": 520, "reactions": 1120, "engagement_rate": 2.4 }
+  ]
+}

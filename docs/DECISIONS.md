@@ -1,0 +1,207 @@
+# Decision Log
+
+This document records the key technical and product decisions made while
+building **BuzzTUI**, with their context and rationale. It exists so the code's
+shape can be understood without re-deriving every choice. Entries are listed in
+the order the decisions were made.
+
+Format per entry: **ID — Title** · Status · Context · Decision · Consequences.
+
+---
+
+## D-001 — Offline data via a local JSON file
+
+**Status:** accepted
+
+**Context:** LinkedIn does not offer a simple public API for personal
+statistics (followers, impressions, profile views, reactions). A "live"
+integration would require OAuth, scraping, or unofficial APIs — all fragile,
+rate-limited, or non-compliant.
+
+**Decision:** The app stays fully offline. It reads a JSON file
+(`data/stats.json`) and falls back to a built-in sample dataset when the file is
+missing or invalid. Real data comes from a LinkedIn data export
+(*Settings & privacy → Get a copy of your data*) converted by
+`tools/convert_linkedin.py`.
+
+**Consequences:** No network code, no secrets, no auth. Users must export their
+data manually. The JSON schema is the contract between the converter and the app.
+
+---
+
+## D-002 — Whole project in English
+
+**Status:** accepted
+
+**Context:** The project was first built with French UI labels, comments and
+docs. The owner decided the project should be in English.
+
+**Decision:** All user-facing and developer-facing text is English: UI labels,
+code comments, README, CLI help, error messages. Month labels use English
+abbreviations (`Jan`, `Feb`, …). Numbers use comma thousands separators (en-US).
+
+**Consequences:** `data/stats.json` labels and the converter's `EN_MONTHS` are
+English. Unit tests assert English strings (e.g. `FOLLOWERS`, `BuzzTUI`).
+
+---
+
+## D-003 — Adapt to the Ratatui 0.29 API
+
+**Status:** accepted
+
+**Context:** Ratatui 0.29 changed several widget constructors and style APIs
+compared to older examples/tutorials, causing ~12 compile errors initially.
+
+**Decision / rules:**
+- Widgets (`BarChart`, `Sparkline`, `Gauge`) are built with `Default::default()`
+  plus fluent setters (`.data()`, `.style()`, `.ratio()`, `.gauge_style()`), not
+  `::new()`.
+- Use `Margin::new(rows, cols)`; `Margin::horizontal(n)` does not exist.
+- `render(f, app: &mut App)` takes `&mut App` because `render_stateful_widget`
+  requires `&mut TableState`.
+- `TableState` lives in `App` and is persisted across renders.
+- Use `row_highlight_style`, not the deprecated `highlight_style`.
+- Compute `block.inner(area)` before `f.render_widget(block, area)` to avoid a
+  borrow-after-move.
+
+**Consequences:** These rules are codified in `AGENTS.md` and enforced by
+`cargo clippy` + the unit tests.
+
+---
+
+## D-004 — Keyword-driven export converter
+
+**Status:** accepted
+
+**Context:** LinkedIn CSV/XLSX export layouts vary between accounts and over
+time; fixed column positions are brittle.
+
+**Decision:** `tools/convert_linkedin.py` detects columns by keyword (date,
+impressions, reactions, comments, clicks, profile view) rather than by position.
+It accepts a ZIP archive or a folder, parses ~10 date formats plus unix
+timestamps, and aggregates posts month-by-month. Follower totals come from a
+followers/connections file with dates when present, otherwise from `--followers N`.
+
+**Consequences / limits:**
+- "Profile views" are rarely present in exports → the column stays 0 unless a
+  matching field exists.
+- Follower history is optional; without it the total is flat (`--followers`).
+- XLSX requires `openpyxl` (`pip install openpyxl`); CSV works with stdlib only.
+- `--selftest` generates a synthetic export and validates the output schema.
+
+---
+
+## D-005 — Sample-data fallback
+
+**Status:** accepted
+
+**Context:** The app must run out-of-the-box without any user data.
+
+**Decision:** `Dashboard::sample()` produces a deterministic 12-month dataset
+(steady growth) used when `data/stats.json` is absent/invalid or a CLI path fails
+to load.
+
+**Consequences:** `cargo run` always shows something meaningful; the unit tests
+use the sample dataset.
+
+---
+
+## D-006 — Testing strategy
+
+**Status:** accepted
+
+**Decision:** Three layers of verification:
+1. Rust unit tests in `src/ui.rs` using `TestBackend` (render without panic,
+   navigation wrap-around).
+2. Python `--selftest` for the converter (schema + JSON validity).
+3. End-to-end manual checks via `tmux` (capture the real TUI output).
+
+**Consequences:** `cargo test`, `cargo clippy` and `python3 … --selftest` are the
+gate for any change.
+
+---
+
+## D-007 — Rename LinkedINTUI → BuzzTUI
+
+**Status:** accepted
+
+**Context:** The project was renamed to a more general brand.
+
+**Decision:** Crate/binary `buzztui`, TUI header `BuzzTUI`, README title, and the
+project folder `GitHub/BuzzTUI`. The converter keeps its name `convert_linkedin.py`
+and its LinkedIn references because the data source is still LinkedIn.
+
+**Consequences:** The build artifact is `target/release/buzztui`. The old folder
+path is gone; the project must be reopened at the new path.
+
+---
+
+## D-008 — UI layout and color scheme
+
+**Status:** accepted
+
+**Decision:** Six vertical zones — header, KPI cards, bar chart (new followers /
+month), sparklines + engagement gauge, monthly table, status bar. Accent color
+`Cyan` (`ACCENT`), muted `DarkGray` (`MUTED`). Keyboard: `←/→` change month,
+`R` reload, `Q`/`Esc` quit.
+
+**Consequences:** Layout constants live in `src/ui.rs`; the status bar shows the
+selected month on the right.
+
+---
+
+## D-009 — GitHub Actions CI for Rust
+
+**Status:** accepted
+
+**Context:** The project should be verified automatically on every push/PR so
+formatting, lint and tests stay green across platforms.
+
+**Decision:** Add `.github/workflows/ci.yml` running, on an `ubuntu-latest` +
+`macos-latest` matrix: `cargo fmt --all --check`, `cargo clippy --all-targets
+--locked -- -D warnings`, `cargo test --all-targets --locked`, and
+`cargo build --release --locked`. Uses `dtolnay/rust-toolchain` (with rustfmt
++ clippy) and `Swatinem/rust-cache` for dependency caching — both pinned to
+commit SHAs (see D-010).
+
+**Consequences:**
+- The fmt check is strict: run `cargo fmt` locally before the first push.
+- `--locked` keeps `Cargo.lock` in sync with `Cargo.toml`.
+- Branch trigger covers `main` and `master`; adjust if the default branch differs.
+
+---
+
+## D-010 — Pin GitHub Actions to commit SHAs
+
+**Status:** accepted
+
+**Context:** Mutable tag references (`@v4`, `@stable`, `@v2`) can be moved or
+compromised, silently changing the code CI runs — a supply-chain risk. GitHub's
+own security guidance recommends pinning third-party actions to a full commit
+SHA.
+
+**Decision:** Every `uses:` in `.github/workflows/ci.yml` references a full
+40-character commit SHA, with the corresponding version in a trailing comment:
+
+- `actions/checkout@11d5960a326750d5838078e36cf38b85af677262` (v4.4.0)
+- `dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1` (stable)
+- `Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0` (v2.9.3)
+
+SHAs were resolved live from the GitHub API (tag → commit; annotated tags were
+dereferenced).
+
+**Consequences:**
+- Action updates no longer flow automatically through tags. Dependabot
+  (`.github/dependabot.yml`, `github-actions` ecosystem, weekly) opens PRs to
+  bump the pinned SHAs.
+- When updating manually: resolve the new tag's commit SHA via the GitHub API
+  and keep the trailing version comment in sync.
+
+---
+
+## Known limitations (not decisions, but worth tracking)
+
+- No LinkedIn public API → data must be exported manually.
+- Profile views often missing from exports.
+- Follower history only available if the export includes dated followers.
+- XLSX support depends on `openpyxl` being installed.

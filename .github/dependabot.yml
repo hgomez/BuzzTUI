@@ -1,0 +1,10 @@
+version: 2
+updates:
+  # Keep SHA-pinned GitHub Actions up to date (actions are pinned by commit
+  # SHA in .github/workflows/ci.yml; Dependabot proposes the SHA bumps).
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore

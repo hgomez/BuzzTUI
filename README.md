@@ -1,0 +1,139 @@
+# BuzzTUI
+
+A terminal dashboard (**Rust + Ratatui**) to visualize your LinkedIn statistics,
+with a **12-month** progress chart.
+
+## Features
+
+- **KPI cards**: followers, impressions, profile views, reactions (last 30 days),
+  with delta vs the previous month (▲ green / ▼ red).
+- **Growth chart**: new followers gained each month (bars).
+- **Sparklines**: follower trend and engagement rate over 12 months + a current
+  engagement gauge.
+- **Monthly table**: full detail, month selectable from the keyboard.
+
+## Running the app
+
+```bash
+cargo run
+```
+
+Load a specific stats file:
+
+```bash
+cargo run -- path/to/stats.json
+```
+
+## Keyboard shortcuts
+
+| Key | Action |
+|-----|--------|
+| `←` / `→` | previous / next month (table highlight) |
+| `R` | reload data from disk |
+| `Q` or `Esc` | quit |
+
+## Data format
+
+The app reads `data/stats.json` (or the file passed as an argument):
+
+```json
+{
+  "profile": { "name": "Henri", "headline": "Rust developer" },
+  "months": [
+    {
+      "label": "Jan",
+      "total_followers": 860,
+      "new_followers": 18,
+      "impressions": 12400,
+      "profile_views": 140,
+      "reactions": 260,
+      "engagement_rate": 2.1
+    }
+  ]
+}
+```
+
+- `months`: 12 entries, one per month (oldest to newest).
+- If the file is missing or invalid, a sample dataset is used.
+
+## Getting your real LinkedIn data
+
+1. On LinkedIn: **Settings & privacy** → **Get a copy of your data**.
+2. LinkedIn emails you a ZIP archive with your statistics as CSV/XLSX.
+3. Convert it with the provided script (see below), then run the app.
+
+> LinkedIn does not provide a simple public API for these statistics, so the app
+> stays offline and relies on your exports.
+
+## Conversion script `tools/convert_linkedin.py`
+
+Converts a LinkedIn export (CSV/XLSX) into `stats.json`. The script is
+**keyword-driven**: it detects columns by their name (impressions, reactions,
+comments, date…) rather than by position, so it tolerates LinkedIn's format
+variants.
+
+```bash
+# From the LinkedIn ZIP archive:
+python3 tools/convert_linkedin.py Data.zip --name "Henri" --out data/stats.json
+
+# From an already-unpacked folder, setting your current follower total:
+python3 tools/convert_linkedin.py ./my-export/ --followers 1401
+
+# Demo without real data (generates a fake export + validates the output):
+python3 tools/convert_linkedin.py --selftest
+```
+
+Options:
+
+| Option | Description |
+|--------|-------------|
+| `--out PATH` | output JSON file (default `data/stats.json`) |
+| `--name NAME` | name shown in the header |
+| `--headline TEXT` | profile subtitle |
+| `--followers N` | current follower total (if the export has no history) |
+| `--selftest` | tests the pipeline with synthetic data |
+
+What the script extracts:
+- **posts/shares file** (impressions, reactions, comments, clicks)
+  → aggregated month by month.
+- **followers/connections file with a date** → real follower total per month,
+  growth computed automatically.
+- otherwise, follower total = `--followers` (flat) with a warning.
+
+> **Profile views** are rarely included in LinkedIn exports: the column is only
+> filled if a "profile view" field exists. For XLSX, install `openpyxl`
+> (`pip install openpyxl`).
+
+## Continuous integration
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on every push / pull request to
+`main`/`master`, across `ubuntu-latest` and `macos-latest`:
+
+- `cargo fmt --all --check` — formatting
+- `cargo clippy --all-targets --locked -- -D warnings` — lint (warnings are errors)
+- `cargo test --all-targets --locked` — tests
+- `cargo build --release --locked` — release build
+
+Dependencies are cached with `Swatinem/rust-cache@v2`.
+
+> Before the first push, run `cargo fmt` locally so the formatting check passes.
+
+## Project structure
+
+```
+src/
+  main.rs   — entry point, event loop, terminal restoration
+  app.rs    — application state (selected month, deltas)
+  data.rs   — data model + JSON loading + sample data
+  ui.rs     — Ratatui rendering (KPI, bars, sparklines, table, status) + tests
+tools/
+  convert_linkedin.py — convert LinkedIn export (CSV/XLSX) → stats.json
+data/
+  stats.json — your statistics
+AGENTS.md     — guidance for AI agents working on this repo
+CHANGELOG.md  — version history (Keep a Changelog format)
+docs/
+  DECISIONS.md — decision log (rationale behind key choices)
+.github/
+  workflows/ci.yml — CI workflow (fmt, clippy, test, build)
+```
