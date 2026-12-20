@@ -2,11 +2,11 @@
 //! monthly table and status bar.
 
 use ratatui::{
+    Frame,
     layout::{Alignment, Constraint, Layout, Margin, Rect},
     style::{Color, Modifier, Style},
     text::{Line, Span},
     widgets::{BarChart, Block, Borders, Cell, Gauge, Paragraph, Row, Sparkline, Table},
-    Frame,
 };
 
 use crate::app::App;
@@ -405,7 +405,7 @@ fn fmt_signed(d: i64) -> String {
 mod tests {
     use super::*;
     use crate::data::Dashboard;
-    use ratatui::{backend::TestBackend, Terminal};
+    use ratatui::{Terminal, backend::TestBackend};
 
     #[test]
     fn renders_without_panic() {

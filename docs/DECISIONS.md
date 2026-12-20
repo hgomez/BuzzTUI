@@ -287,6 +287,30 @@ GitHub API and keep the trailing version comment in sync.
 
 ---
 
+## D-014 — Migrate to Rust edition 2024
+
+**Status:** accepted
+
+**Context:** The crate was on edition 2021. Edition 2024 (stabilized in Rust
+1.85) brings let-chains, a revised rustfmt import style and other refinements;
+the toolchain already in use (Rust 1.100, pinned in CI) supports it.
+
+**Decision:** Set `edition = "2024"` in `Cargo.toml`. Two knock-on effects were
+handled:
+- The event loop in `src/main.rs` was collapsed into a let-chain
+  (`if poll && let Event::Key(key) = read()? && kind == Press`) to satisfy
+  `clippy::collapsible_if`, which edition 2024 now flags. Behaviour is
+  identical — same short-circuiting, `key` bound and reused.
+- `cargo fmt` re-sorted `use` statements per the edition 2024 style
+  (`src/main.rs`, `src/ui.rs`); formatting only, no logic change.
+
+**Consequences:** Edition 2024 requires Rust ≥ 1.85. No `rust-version` is
+declared; the pinned CI toolchain (1.100) covers it. No user-facing change, so
+`CHANGELOG.md` is untouched. The gate (`cargo fmt --check`, `cargo clippy -D
+warnings`, `cargo test`) stays green.
+
+---
+
 ## Known limitations (not decisions, but worth tracking)
 
 - No LinkedIn public API → data must be exported manually.
