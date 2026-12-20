@@ -14,7 +14,7 @@ falls back to a built-in sample dataset otherwise.
 
 | Concern        | Choice                                      |
 | -------------- | ------------------------------------------- |
-| Language       | Rust (edition 2021)                         |
+| Language       | Rust (edition 2024)                         |
 | TUI rendering  | `ratatui` 0.29                              |
 | Terminal/input | `crossterm` 0.28                            |
 | Data           | `serde` + `serde_json`                      |
