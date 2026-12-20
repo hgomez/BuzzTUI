@@ -5,6 +5,8 @@
 A terminal dashboard (**Rust + Ratatui**) to visualize your LinkedIn statistics,
 with a **12-month** progress chart.
 
+![BuzzTUI dashboard](docs/BuzzTUI.png)
+
 ## Features
 
 - **KPI cards**: followers, impressions, profile views, reactions (last 30 days),
@@ -140,7 +142,8 @@ data/
 AGENTS.md     — guidance for AI agents working on this repo
 CHANGELOG.md  — version history (Keep a Changelog format)
 docs/
-  DECISIONS.md — decision log (rationale behind key choices)
+  DECISIONS.md  — decision log (rationale behind key choices)
+  BuzzTUI.png   — TUI screenshot (embedded above)
 .github/
   workflows/ci.yml — CI workflow (fmt, clippy, test, build)
   workflows/plumber.yml — CI/CD security scan (Plumber gate + badge)
