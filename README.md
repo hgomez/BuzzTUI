@@ -1,5 +1,7 @@
 # BuzzTUI
 
+[![Plumber Score](https://score.getplumber.io/github.com/hgomez/BuzzTUI.svg)](https://score.getplumber.io/github.com/hgomez/BuzzTUI)
+
 A terminal dashboard (**Rust + Ratatui**) to visualize your LinkedIn statistics,
 with a **12-month** progress chart.
 
@@ -116,6 +118,11 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every push / pull request to
 
 Dependencies are cached with `Swatinem/rust-cache@v2`.
 
+The CI/CD security score is gated too (`.github/workflows/plumber.yml`): the
+official `getplumber/plumber` action runs on every push / pull request, fails
+the job below **100 points**, and publishes the live score badge above
+(see `docs/DECISIONS.md`, D-013).
+
 > Before the first push, run `cargo fmt` locally so the formatting check passes.
 
 ## Project structure
@@ -136,4 +143,5 @@ docs/
   DECISIONS.md — decision log (rationale behind key choices)
 .github/
   workflows/ci.yml — CI workflow (fmt, clippy, test, build)
+  workflows/plumber.yml — CI/CD security scan (Plumber gate + badge)
 ```
