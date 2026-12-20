@@ -162,7 +162,7 @@ formatting, lint and tests stay green across platforms.
 --locked -- -D warnings`, `cargo test --all-targets --locked`, and
 `cargo build --release --locked`. Uses `dtolnay/rust-toolchain` (with rustfmt
 + clippy) and `Swatinem/rust-cache` for dependency caching — both pinned to
-commit SHAs (see D-010).
+commit SHAs (see D-010). *(The toolchain action was later dropped — see D-012.)*
 
 **Consequences:**
 - The fmt check is strict: run `cargo fmt` locally before the first push.
@@ -184,7 +184,8 @@ SHA.
 40-character commit SHA, with the corresponding version in a trailing comment:
 
 - `actions/checkout@11d5960a326750d5838078e36cf38b85af677262` (v4.4.0)
-- `dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1` (stable)
+- `dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1` (stable —
+  later dropped, see D-012)
 - `Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0` (v2.9.3)
 
 SHAs were resolved live from the GitHub API (tag → commit; annotated tags were
@@ -223,6 +224,38 @@ in `.git/config` (ISSUE-307), and an over-scoped `GITHUB_TOKEN`.
 remaining LOW, unverified item is `dtolnay/rust-toolchain` fetching `sh.rustup`
 (at runtime, no checksum) — inherent to that action. Reaching 100/100 would
 require vendoring the action or running the job in a pinned Rust container.
+*(Superseded in part by D-012: 100/100 reached via a third way — the
+runner-preinstalled rustup.)*
+
+---
+
+## D-012 — Drop dtolnay/rust-toolchain; use the runner-preinstalled rustup
+
+**Status:** accepted
+
+**Context:** After D-011, `plumber analyze` still scored 97/100: the remaining
+LOW (ISSUE-714) is `dtolnay/rust-toolchain` fetching `rustup-init` at runtime
+from the mutable `sh.rustup.rs` source with no checksum — a SHA pin on the
+action cannot reach it. D-011 listed vendoring the action or a pinned Rust
+container as the ways to 100/100; the RustyTrade-TUI repository showed a
+simpler third way.
+
+**Decision:** Remove `dtolnay/rust-toolchain` from `.github/workflows/ci.yml`.
+Every GitHub-hosted runner image (Ubuntu 24.04/26.04, macOS 15/26) ships
+rustup and Rust preinstalled, so the job pins the toolchain directly:
+
+```yaml
+rustup toolchain install 1.100 --profile minimal --component rustfmt,clippy
+rustup default 1.100
+```
+
+`actions/checkout` and `Swatinem/rust-cache` remain (SHA-pinned, D-010);
+`dtolnay/rust-toolchain` is dropped from `.plumber.yaml`
+`trustedGithubActions`.
+
+**Consequences:** Plumber score 100/100 (gate passes). CI no longer runs a
+third-party installer; the toolchain version is pinned in the workflow and
+matches the local toolchain (rustc 1.100.x). Same approach as RustyTrade-TUI.
 
 ---
 

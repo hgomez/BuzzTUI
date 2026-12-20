@@ -31,10 +31,16 @@ jobs:
           # downstream actions cannot reach it (Plumber ISSUE-307).
           persist-credentials: false
 
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
-        with:
-          components: rustfmt, clippy
+      - name: Setup Rust toolchain
+        # rustup is preinstalled on every GitHub-hosted runner image (Ubuntu
+        # 24.04/26.04 and macOS 15/26), so no third-party installer is needed:
+        # dtolnay/rust-toolchain fetched rustup-init from the mutable
+        # sh.rustup.rs source with no checksum (Plumber ISSUE-714), which
+        # capped the score at 97/100 (D-012). Pinning the version keeps CI
+        # deterministic and matches the local toolchain.
+        run: |
+          rustup toolchain install 1.100 --profile minimal --component rustfmt,clippy
+          rustup default 1.100
 
       - name: Cache cargo registry & build
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
