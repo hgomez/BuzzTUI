@@ -311,6 +311,42 @@ warnings`, `cargo test`) stays green.
 
 ---
 
+## D-015 — Cut releases via a tag-triggered workflow using the gh CLI
+
+**Status:** accepted
+
+**Context:** The first release (v0.1.0) needed desktop binaries for the major
+platforms. Two constraints shaped the approach: (1) the repository enforces a
+perfect Plumber score (D-013), so a third-party release action would either drop
+the score or require trusting it; (2) any workflow triggered by `tags: ["v*"]`
+is flagged by Plumber's ISSUE-510 (`tagMustBeProtected`) unless tags are
+protected.
+
+**Decision:**
+- `.github/workflows/release.yml` triggers on `push: tags: ["v*"]`. A `build`
+  job compiles a 4-target matrix (Linux x86_64, macOS arm64, macOS x86_64,
+  Windows x86_64) using the runner-preinstalled rustup (D-012) plus
+  `rustup target add <target>` — required for the cross-compiled macOS x86_64,
+  a no-op for native targets — packages each artifact into `tar.gz`/`zip` with a
+  SHA-256 checksum, and uploads them.
+- A separate `release` job (`needs: build`, `permissions: contents: write`)
+  downloads the artifacts and publishes with the **`gh` CLI** (`gh release
+  create` + `gh release upload`), guarded by `gh release view` for idempotency
+  and `--generate-notes`. No third-party release action is used, so the Plumber
+  trusted-actions allowlist stays minimal and the score stays 100/100.
+- A repository **ruleset "Protect all tags"** (target `tag`, ref `~ALL`, rules
+  deletion / non_fast_forward / creation / update) satisfies ISSUE-510. The
+  maintainer holds a bypass (`bypass_mode: always`) so tags can still be
+  created — and, while fixing v0.1.0, force-updated.
+
+**Consequences:** Pushing a `v*` tag builds and publishes the release
+automatically. v0.1.0's first run failed on the macOS x86_64 cross-compile
+(`E0463`, missing target std library); `rustup target add` fixed it and the tag
+was re-pushed. Releases ship plain `tar.gz`/`zip` + checksums (no `.deb`/`.rpm`
+— BuzzTUI has no native-TLS/OpenSSL dependency, unlike RustyTrade-TUI).
+
+---
+
 ## Known limitations (not decisions, but worth tracking)
 
 - No LinkedIn public API → data must be exported manually.
