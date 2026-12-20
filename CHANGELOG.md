@@ -5,20 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-> BuzzTUI is pre-release (no tags yet). `0.1.0` is the current development
-> baseline; anything not yet cut into a version goes under `[Unreleased]`.
-
 ## [Unreleased]
 
-### Added
-- `AGENTS.md` — guidance for AI coding agents and contributors.
-- `docs/DECISIONS.md` — decision log (context/rationale for key choices).
-- Commit & PR conventions (Conventional Commits) documented in `AGENTS.md`.
-- This `CHANGELOG.md`.
+## [0.1.0] — 2026-12-20
 
-## [0.1.0]
-
-Initial baseline of BuzzTUI — a LinkedIn statistics TUI dashboard.
+First release of BuzzTUI — a LinkedIn statistics TUI dashboard.
 
 ### Added
 - Rust + Ratatui terminal dashboard for LinkedIn statistics.
@@ -32,6 +23,19 @@ Initial baseline of BuzzTUI — a LinkedIn statistics TUI dashboard.
 - `tools/convert_linkedin.py`: converts a LinkedIn export (CSV/XLSX/ZIP) into
   `stats.json`; keyword-driven column detection, with a `--selftest` mode.
 - Unit tests (Rust, `TestBackend`) and converter selftest (Python).
+- `AGENTS.md` — guidance for AI coding agents and contributors.
+- `docs/DECISIONS.md` — decision log (context/rationale for key choices).
+- Commit & PR conventions (Conventional Commits) documented in `AGENTS.md`.
+- `README.md` — TUI screenshot of the dashboard.
+- CI/CD: GitHub Actions CI (fmt, clippy, test, build) and a Plumber security
+  scan gated at 100/100, with a live score badge in the README.
+- Release workflow building multi-platform binaries (Linux x86_64, macOS
+  arm64/x86_64, Windows x86_64) attached to the GitHub release.
+
+### Changed
+- Migrated to Rust edition 2024 (D-014).
+- CI and Plumber workflows pin every action by commit SHA (`actions/checkout`
+  v7.0.1); the Rust toolchain is pinned via the runner-preinstalled rustup (D-012).
 
 ### Notes
 - Entire project is in **English**; numbers use comma thousands separators.
