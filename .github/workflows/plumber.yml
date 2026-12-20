@@ -1,0 +1,44 @@
+name: Plumber
+
+# CI/CD security scan of this repository's workflows (see .plumber.yaml and
+# docs/DECISIONS.md, D-013). Findings are uploaded to Code Scanning (SARIF)
+# and the Plumber Score is published as a public badge (score-push), which is
+# why the job needs security-events: write and id-token: write.
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  plumber:
+    name: CI/CD security scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write # SARIF upload to Code Scanning
+      id-token: write # OIDC for the hosted score badge (score-push)
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # The scan never pushes; do not persist the token in .git/config.
+          persist-credentials: false
+      # The deliberate third-party action beyond Swatinem/rust-cache in this
+      # repository (allowed in .plumber.yaml): SHA-pinned to the release
+      # matching the version below — the same version mise.toml pins locally —
+      # and the binary it installs is verified against checksums.txt and its
+      # SLSA build-provenance attestation.
+      - name: Plumber scan
+        uses: getplumber/plumber@09facb2dc36d715eaa31dc0a4a97008cde99cf5e # v0.7.39
+        with:
+          version: v0.7.39
+          # Gate at 100 points: any finding fails the job — this repository
+          # enforces a perfect score (D-013; RustyTrade-TUI gates at 90).
+          min-points: "100"
+          score-push: true # publishes the live badge for the README

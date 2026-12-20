@@ -259,6 +259,34 @@ matches the local toolchain (rustc 1.100.x). Same approach as RustyTrade-TUI.
 
 ---
 
+## D-013 — Run the Plumber scan in CI (gate + badge)
+
+**Status:** accepted
+
+**Context:** After D-012 the score is 100/100 locally, but nothing enforces it:
+a future workflow edit could silently drop it. RustyTrade-TUI gates its score
+in CI with the official `getplumber/plumber` action.
+
+**Decision:** Add `.github/workflows/plumber.yml` running the official
+`getplumber/plumber` action (SHA-pinned, v0.7.39 — the same version `mise.toml`
+pins locally):
+- `min-points: 100` — any finding fails the job. Stricter than RustyTrade-TUI's
+  90-point gate: this repository enforces a perfect score.
+- `score-push: true` — publishes the live badge (embedded in the README);
+  needs `id-token: write` (OIDC). SARIF upload to Code Scanning needs
+  `security-events: write`. Both are job-level, on top of the workflow-wide
+  `contents: read`.
+- `getplumber/plumber` added to `trustedGithubActions` in `.plumber.yaml` (it
+  sits below the default 20k★ floor; the action verifies its binary against
+  checksums + a SLSA build-provenance attestation, so it passes the
+  mutable-remote-code controls).
+
+**Consequences:** Every push/PR is gated at 100/100. Dependabot (D-010) bumps
+the pin; when updating manually, resolve the release tag's commit SHA via the
+GitHub API and keep the trailing version comment in sync.
+
+---
+
 ## Known limitations (not decisions, but worth tracking)
 
 - No LinkedIn public API → data must be exported manually.
