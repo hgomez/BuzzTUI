@@ -9,8 +9,8 @@ with a **12-month** progress chart.
 
 ## Features
 
-- **KPI cards**: followers, impressions, profile views, reactions (last 30 days),
-  with delta vs the previous month (▲ green / ▼ red).
+- **KPI cards**: followers, impressions, profile views, reactions (last
+  calendar month), with delta vs the previous month (▲ green / ▼ red).
 - **Growth chart**: new followers gained each month (bars).
 - **Sparklines**: follower trend and engagement rate over 12 months + a current
   engagement gauge.

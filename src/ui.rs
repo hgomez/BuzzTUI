@@ -83,7 +83,7 @@ fn render_kpis(f: &mut Frame, app: &App, area: Rect) {
     );
     f.render_widget(
         kpi_card(
-            "IMPRESSIONS (30D)",
+            "IMPRESSIONS (MONTH)",
             latest
                 .map(|l| fmt_count(l.impressions))
                 .unwrap_or_else(|| "—".into()),
@@ -93,7 +93,7 @@ fn render_kpis(f: &mut Frame, app: &App, area: Rect) {
     );
     f.render_widget(
         kpi_card(
-            "PROFILE VIEWS (30D)",
+            "PROFILE VIEWS (MONTH)",
             latest
                 .map(|l| fmt_count(l.profile_views))
                 .unwrap_or_else(|| "—".into()),
@@ -103,7 +103,7 @@ fn render_kpis(f: &mut Frame, app: &App, area: Rect) {
     );
     f.render_widget(
         kpi_card(
-            "REACTIONS (30D)",
+            "REACTIONS (MONTH)",
             latest
                 .map(|l| fmt_count(l.reactions))
                 .unwrap_or_else(|| "—".into()),
@@ -258,7 +258,7 @@ fn render_sparklines(f: &mut Frame, app: &App, area: Rect) {
         // Gauge scale: 0 to 5 %
         let gauge = Gauge::default()
             .ratio((last.engagement_rate / 5.0).clamp(0.0, 1.0))
-            .label(format!("{:.1} % (last 30 days)", last.engagement_rate))
+            .label(format!("{:.1} % (last month)", last.engagement_rate))
             .gauge_style(Style::new().fg(Color::Green).add_modifier(Modifier::BOLD));
         f.render_widget(gauge, rows[1].inner(Margin::new(1, 0)));
     }
@@ -420,7 +420,7 @@ mod tests {
     fn renders_without_panic() {
         let backend = TestBackend::new(100, 30);
         let mut terminal = Terminal::new(backend).unwrap();
-        let mut app = App::new(Dashboard::sample());
+        let mut app = App::new(Dashboard::sample(), None);
         terminal.draw(|f| render(f, &mut app)).unwrap();
 
         // The UI must contain the expected elements.
@@ -436,7 +436,7 @@ mod tests {
     fn status_bar_shows_reload_error() {
         let backend = TestBackend::new(100, 30);
         let mut terminal = Terminal::new(backend).unwrap();
-        let mut app = App::new(Dashboard::sample());
+        let mut app = App::new(Dashboard::sample(), None);
         app.reload_error = Some("reload failed — keeping previous data (invalid JSON)".to_string());
         terminal.draw(|f| render(f, &mut app)).unwrap();
 
@@ -449,7 +449,7 @@ mod tests {
 
     #[test]
     fn navigation_wraps_around() {
-        let mut app = App::new(Dashboard::sample());
+        let mut app = App::new(Dashboard::sample(), None);
         let n = app.dashboard.months.len();
         assert_eq!(app.selected, n - 1);
         app.previous_month();

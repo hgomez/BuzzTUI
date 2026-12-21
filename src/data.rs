@@ -14,7 +14,7 @@ pub struct Profile {
     pub headline: String,
 }
 
-/// One month of statistics (30-day values for the flows).
+/// One month of statistics (calendar-month values for the flows).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MonthStats {
     /// Short month label, e.g. "Jan".
@@ -71,6 +71,14 @@ impl Dashboard {
         if dashboard.months.is_empty() {
             return Err(format!("{} contains no months", path.display()));
         }
+        if dashboard.months.len() != 12 {
+            eprintln!(
+                "[warning] {}: expected 12 months, found {} — the dashboard is \
+                 designed for a full year",
+                path.display(),
+                dashboard.months.len()
+            );
+        }
         Ok(dashboard)
     }
 
@@ -113,7 +121,7 @@ impl Dashboard {
         }
     }
 
-    /// Latest month (= statistics for the last 30 days).
+    /// Latest month (= statistics for the last calendar month).
     pub fn latest(&self) -> Option<&MonthStats> {
         self.months.last()
     }
