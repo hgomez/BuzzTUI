@@ -1,6 +1,6 @@
 //! Application state and interaction handling.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use ratatui::widgets::TableState;
 
@@ -8,6 +8,9 @@ use crate::data::{DEFAULT_DATA_PATH, Dashboard, MonthStats};
 
 pub struct App {
     pub dashboard: Dashboard,
+    /// File the dashboard was loaded from. `R` reloads this exact file: the
+    /// default `data/stats.json`, or the path given on the command line.
+    pub source_path: PathBuf,
     /// Index of the selected month (highlighted in the table).
     pub selected: usize,
     /// Selection state of the monthly table (persisted across renders).
@@ -18,12 +21,13 @@ pub struct App {
 }
 
 impl App {
-    pub fn new(dashboard: Dashboard) -> Self {
+    pub fn new(dashboard: Dashboard, source: Option<PathBuf>) -> Self {
         let selected = dashboard.months.len().saturating_sub(1);
         let mut table_state = TableState::default();
         table_state.select(Some(selected));
         Self {
             dashboard,
+            source_path: source.unwrap_or_else(|| PathBuf::from(DEFAULT_DATA_PATH)),
             selected,
             table_state,
             reload_error: None,
@@ -50,14 +54,16 @@ impl App {
         self.selected = (self.selected + 1) % self.dashboard.months.len();
     }
 
-    /// Reloads the data from disk.
+    /// Reloads the data from disk, from the file the dashboard was loaded
+    /// from (see `source_path`).
     ///
-    /// Unlike the initial load, an explicit reload is strict: if
-    /// `data/stats.json` is missing or invalid, the previous dashboard is
+    /// Unlike the initial load, an explicit reload is strict: if that file
+    /// is missing or invalid, the previous dashboard is
     /// kept and the error is surfaced in the status bar instead of silently
     /// swapping real data for the sample dataset.
     pub fn reload(&mut self) {
-        self.reload_from(Path::new(DEFAULT_DATA_PATH));
+        let path = self.source_path.clone();
+        self.reload_from(&path);
     }
 
     /// Reloads from a specific path (injected so tests do not depend on the
@@ -116,7 +122,7 @@ mod tests {
         let path = dir.join("stats.json");
         std::fs::write(&path, ONE_MONTH_JSON).expect("write json");
 
-        let mut app = App::new(Dashboard::sample());
+        let mut app = App::new(Dashboard::sample(), None);
         app.reload_error = Some("stale".to_string());
         app.reload_from(&path);
 
@@ -132,7 +138,7 @@ mod tests {
         let path = dir.join("stats.json");
         std::fs::write(&path, "not json").expect("write json");
 
-        let mut app = App::new(Dashboard::sample());
+        let mut app = App::new(Dashboard::sample(), None);
         app.reload_from(&path);
 
         // The sample dashboard is still fully there.
@@ -148,10 +154,35 @@ mod tests {
     #[test]
     fn reload_missing_file_is_an_error_not_a_fallback() {
         let dir = temp_dir("missing");
-        let mut app = App::new(Dashboard::sample());
+        let mut app = App::new(Dashboard::sample(), None);
         app.reload_from(&dir.join("absent.json"));
         assert!(app.reload_error.is_some());
         assert_eq!(app.dashboard.profile.name, "Henri");
         std::fs::remove_dir_all(&dir).expect("cleanup");
+    }
+
+    #[test]
+    fn reload_uses_the_source_path_given_at_construction() {
+        let dir = temp_dir("source");
+        let path = dir.join("stats.json");
+        std::fs::write(&path, ONE_MONTH_JSON).expect("write json");
+
+        let mut app = App::new(Dashboard::sample(), Some(path.clone()));
+        assert_eq!(app.source_path, path);
+        app.reload();
+        assert_eq!(app.dashboard.profile.name, "T");
+        assert_eq!(app.reload_error, None);
+        std::fs::remove_dir_all(&dir).expect("cleanup");
+    }
+
+    #[test]
+    fn follower_delta_is_none_for_first_and_out_of_range() {
+        let app = App::new(Dashboard::sample(), None);
+        assert_eq!(app.follower_delta(0), None);
+        assert_eq!(app.follower_delta(12), None);
+        // Sample data: 842 + growth[i-1] cumulative totals.
+        let months = &app.dashboard.months;
+        let expected = months[1].total_followers as i64 - months[0].total_followers as i64;
+        assert_eq!(app.follower_delta(1), Some(expected));
     }
 }

@@ -50,6 +50,14 @@ struct Acc {
     views: i64,
 }
 
+/// One dated follower stream per follower/connection file: (file name,
+/// number of dated entries, counts per month).
+struct FollowerStream {
+    name: String,
+    total: i64,
+    counts: BTreeMap<(i32, u32), i64>,
+}
+
 /// Converts an unpacked LinkedIn export at `root` into the dashboard payload.
 ///
 /// `followers_arg` is the current follower total used when the export carries
@@ -62,8 +70,10 @@ pub fn convert(
 ) -> Result<Output, String> {
     // Monthly aggregates: {(year, month): metrics}.
     let mut monthly: BTreeMap<(i32, u32), Acc> = BTreeMap::new();
-    // Follower history: cumulative count at the end of each month.
-    let mut follower_months: BTreeMap<(i32, u32), i64> = BTreeMap::new();
+    // Follower history candidates: one dated stream per follower/connection
+    // file. Streams are not summed (a person listed in both a Followers and a
+    // Connections file must not be counted twice); the richest one wins.
+    let mut follower_files: Vec<FollowerStream> = Vec::new();
     let mut post_files_seen = 0usize;
 
     for path in iter_data_files(root) {
@@ -98,12 +108,12 @@ pub fn convert(
                     *counts.entry(ym).or_insert(0) += 1;
                 }
             }
-            // Cumulative: total followers at the end of each month.
-            let mut running = 0i64;
-            for (ym, count) in counts {
-                running += count;
-                follower_months.insert(ym, running);
-            }
+            let total: i64 = counts.values().sum();
+            follower_files.push(FollowerStream {
+                name: file_name,
+                total,
+                counts,
+            });
             continue;
         }
 
@@ -120,11 +130,39 @@ pub fn convert(
                 acc.reactions += cell_value(&roles, row, "reactions");
                 acc.views += cell_value(&roles, row, "views");
             }
+        } else if roles.contains_key("views") {
+            // Real data would be dropped silently: say so.
+            eprintln!(
+                "  [warning] {}: has profile-view data but no impressions/reactions — file skipped",
+                path.display()
+            );
         }
     }
 
     if post_files_seen == 0 {
         eprintln!("  [warning] no posts file with impressions/reactions detected.");
+    }
+
+    // --- Resolve the follower history: richest dated stream wins ---
+    // Streams are never summed: a person present in both a Followers and a
+    // Connections file must not be counted twice.
+    let mut follower_months: BTreeMap<(i32, u32), i64> = BTreeMap::new();
+    // Stable sort: ties keep the (sorted) file order, so the result is
+    // deterministic.
+    follower_files.sort_by_key(|stream| std::cmp::Reverse(stream.total));
+    if let Some(chosen) = follower_files.first() {
+        for ignored in follower_files.iter().skip(1) {
+            eprintln!(
+                "  [warning] multiple follower/connection files — using {}, ignoring {}",
+                chosen.name, ignored.name
+            );
+        }
+        // Cumulative: total followers at the end of each month.
+        let mut running = 0i64;
+        for (ym, count) in &chosen.counts {
+            running += count;
+            follower_months.insert(*ym, running);
+        }
     }
 
     // --- Determine the 12-month window ---
@@ -314,5 +352,65 @@ mod tests {
     fn errors_on_empty_export() {
         let temp = TempDir::new().expect("temp dir");
         assert!(convert(temp.path(), None, "T", "H").is_err());
+    }
+
+    #[test]
+    fn multiple_follower_files_pick_the_richest() {
+        let temp = TempDir::new().expect("temp dir");
+        let dir = temp.path();
+
+        // 300 dated follows → wins over the 12-entry file below.
+        let main_dir = dir.join("Connections");
+        fs::create_dir_all(&main_dir).expect("mkdir");
+        let mut lines = vec!["First Name,Last Name,Followed On".to_string()];
+        for i in 0..300u32 {
+            let month = i / 25 + 1;
+            lines.push(format!("User{i},Test,2024-{month:02}-10"));
+        }
+        fs::write(main_dir.join("Followers.csv"), lines.join("\n") + "\n").expect("write");
+
+        // 12 dated follows in a second follower file — must be ignored, not
+        // summed (that would double-count people present in both files).
+        let mut extra = vec!["First Name,Last Name,Connected On".to_string()];
+        for month in 1..=12u32 {
+            extra.push(format!("Other,Test,2024-{month:02}-05"));
+        }
+        fs::write(dir.join("connections_backup.csv"), extra.join("\n") + "\n").expect("write");
+
+        let posts = dir.join("Posts");
+        fs::create_dir_all(&posts).expect("mkdir");
+        fs::write(
+            posts.join("Shares.csv"),
+            "Date,Impressions\n2024-12-01,500\n",
+        )
+        .expect("write");
+
+        let out = convert(dir, None, "T", "H").expect("convert");
+        // Totals come from Followers.csv only: 25, 50, … 300.
+        let totals: Vec<u64> = out.months.iter().map(|m| m.total_followers).collect();
+        let expected: Vec<u64> = (25u64..=300).step_by(25).collect();
+        assert_eq!(totals, expected);
+    }
+
+    #[test]
+    fn views_only_file_is_skipped_without_aborting() {
+        let temp = TempDir::new().expect("temp dir");
+        let dir = temp.path();
+        fs::write(
+            dir.join("Profile Views.csv"),
+            "Date,Profile Views\n2024-05-05,9\n",
+        )
+        .expect("write");
+        fs::write(
+            dir.join("Shares.csv"),
+            "Date,Impressions,Reactions\n2024-05-05,100,4\n",
+        )
+        .expect("write");
+
+        let out = convert(dir, Some(10), "T", "H").expect("convert");
+        assert_eq!(out.months.len(), 12);
+        // The views-only file contributes nothing (profile views stay 0).
+        assert!(out.months.iter().all(|m| m.profile_views == 0));
+        assert_eq!(out.months[11].impressions, 100); // May 2024
     }
 }

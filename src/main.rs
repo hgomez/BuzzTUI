@@ -23,13 +23,18 @@ use ratatui::backend::CrosstermBackend;
 use crate::data::Dashboard;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // Load data before entering the alternate screen.
-    let dashboard = match std::env::args().nth(1) {
-        Some(path) => Dashboard::load_from(&path).unwrap_or_else(|e| {
-            eprintln!("{} — using sample data.", e);
-            Dashboard::sample()
-        }),
-        None => Dashboard::load_default(),
+    // Load data before entering the alternate screen. The path is kept so
+    // that `R` reloads the same file (not only the default one).
+    let (dashboard, source) = match std::env::args().nth(1) {
+        Some(path) => {
+            let source = std::path::PathBuf::from(path);
+            let dashboard = Dashboard::load_from(&source).unwrap_or_else(|e| {
+                eprintln!("{} — using sample data.", e);
+                Dashboard::sample()
+            });
+            (dashboard, Some(source))
+        }
+        None => (Dashboard::load_default(), None),
     };
 
     // Safety net: restore the terminal in case of a panic.
@@ -41,7 +46,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }));
 
     enable_raw_mode()?;
-    let mut app = app::App::new(dashboard);
+    let mut app = app::App::new(dashboard, source);
     let result = run(&mut app);
 
     // Restore the terminal on both the success and the error path: without

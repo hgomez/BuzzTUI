@@ -15,6 +15,7 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::convert::convert;
@@ -252,11 +253,18 @@ pub(crate) struct TempDir(PathBuf);
 
 impl TempDir {
     fn new() -> std::io::Result<Self> {
+        // pid + nanoseconds is not enough: macOS timestamps have a coarse
+        // resolution, so parallel callers within the same process (tests) can
+        // collide. A process-wide counter guarantees uniqueness.
+        static COUNTER: AtomicU64 = AtomicU64::new(0);
+        let unique = COUNTER.fetch_add(1, Ordering::Relaxed);
         let nanos = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |d| u64::from(d.subsec_nanos()));
-        let path =
-            std::env::temp_dir().join(format!("linkedin-export-{}-{nanos}", std::process::id()));
+        let path = std::env::temp_dir().join(format!(
+            "linkedin-export-{}-{nanos}-{unique}",
+            std::process::id()
+        ));
         fs::create_dir_all(&path)?;
         Ok(Self(path))
     }

@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- `R` (reload) now reloads the file the app was started with: previously,
+  `cargo run -- my-file.json` followed by `R` reloaded `data/stats.json`
+  instead.
+- The converter no longer distorts follower history when the export contains
+  several follower/connection files: the richest dated stream is used and the
+  others are ignored with a warning (streams are never summed — a person
+  listed in both a Followers and a Connections file would be counted twice).
+- The converter warns when a file carries profile-view data but no
+  impressions/reactions column, instead of dropping it silently.
+- The UI no longer labels calendar-month figures as "30D" / "last 30 days":
+  KPI cards now read "(MONTH)" and the gauge "(last month)".
 - `R` (reload) no longer silently replaces the displayed data with the sample
   dataset when `data/stats.json` is missing or invalid: the previous dashboard
   is kept and the error is shown in the status bar.
@@ -16,6 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Ctrl+C` now quits the app (raw mode swallows the usual SIGINT behaviour).
 
 ### Changed
+- `Dashboard::load_from` warns on stderr when a stats file holds anything
+  other than 12 months (the dashboard is designed for a full year; the data
+  is still loaded).
 - An invalid `stats.json` found at startup is reported on stderr instead of
   silently degrading to the sample dataset (a missing file still silently
   uses the sample, per D-005).

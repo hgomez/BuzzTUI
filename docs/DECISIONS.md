@@ -388,6 +388,30 @@ contract above is unchanged; the converter defines its own mirror structs
 
 ---
 
+## D-017 — Follower history from several export files
+
+**Status:** accepted
+
+**Context:** A review of the converter (NemoChonk-Nano analysis) noted that
+with several follower/connection files in one export, each stream was made
+cumulative independently and the last file processed silently overwrote the
+others — distorting the follower history. Summing the streams is not an
+option either: a person listed in both a Followers and a Connections file
+would be counted twice.
+
+**Decision:** Each follower/connection file is kept as a separate dated
+stream. The stream with the most dated entries wins; the others are ignored
+with a warning. The sort is stable over the (already sorted) file order, so
+the result is deterministic. Additionally, a file that carries profile-view
+data but no impressions/reactions column is skipped with a warning instead of
+silently.
+
+**Consequences:** Follower history is predictable regardless of how many
+follower files the export contains; redundant or partial files cannot corrupt
+the totals. The chosen file is reported on stderr when several exist.
+
+---
+
 ## Known limitations (not decisions, but worth tracking)
 
 - No LinkedIn public API → data must be exported manually.
