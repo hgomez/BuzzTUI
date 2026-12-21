@@ -338,33 +338,42 @@ fn render_table(f: &mut Frame, app: &mut App, area: Rect) {
 fn render_status(f: &mut Frame, app: &App, area: Rect) {
     let cols = Layout::horizontal([Constraint::Min(0), Constraint::Length(24)]).split(area);
 
-    let help = Line::from(vec![
-        Span::styled(
-            " ←/→ ",
-            Style::new()
-                .fg(Color::Black)
-                .bg(MUTED)
-                .add_modifier(Modifier::BOLD),
-        ),
-        Span::styled(" month  ", Style::new().fg(MUTED)),
-        Span::styled(
-            " R ",
-            Style::new()
-                .fg(Color::Black)
-                .bg(MUTED)
-                .add_modifier(Modifier::BOLD),
-        ),
-        Span::styled(" reload  ", Style::new().fg(MUTED)),
-        Span::styled(
-            " Q ",
-            Style::new()
-                .fg(Color::Black)
-                .bg(MUTED)
-                .add_modifier(Modifier::BOLD),
-        ),
-        Span::styled(" quit", Style::new().fg(MUTED)),
-    ]);
-    f.render_widget(Paragraph::new(help), cols[0]);
+    // A reload failure takes over the help line until the next success: it is
+    // more useful to show why the data did not change than the key bindings.
+    let left = if let Some(error) = &app.reload_error {
+        Line::from(Span::styled(
+            format!(" ⚠ {error} "),
+            Style::new().fg(Color::Red).add_modifier(Modifier::BOLD),
+        ))
+    } else {
+        Line::from(vec![
+            Span::styled(
+                " ←/→ ",
+                Style::new()
+                    .fg(Color::Black)
+                    .bg(MUTED)
+                    .add_modifier(Modifier::BOLD),
+            ),
+            Span::styled(" month  ", Style::new().fg(MUTED)),
+            Span::styled(
+                " R ",
+                Style::new()
+                    .fg(Color::Black)
+                    .bg(MUTED)
+                    .add_modifier(Modifier::BOLD),
+            ),
+            Span::styled(" reload  ", Style::new().fg(MUTED)),
+            Span::styled(
+                " Q ",
+                Style::new()
+                    .fg(Color::Black)
+                    .bg(MUTED)
+                    .add_modifier(Modifier::BOLD),
+            ),
+            Span::styled(" quit", Style::new().fg(MUTED)),
+        ])
+    };
+    f.render_widget(Paragraph::new(left), cols[0]);
 
     if let Some(m) = app.selected_month() {
         let label = Line::from(Span::styled(
@@ -421,6 +430,21 @@ mod tests {
         assert!(text.contains("FOLLOWERS"), "missing followers card");
         assert!(text.contains("Follower growth"), "missing 12-month chart");
         assert!(text.contains("Monthly breakdown"), "missing table");
+    }
+
+    #[test]
+    fn status_bar_shows_reload_error() {
+        let backend = TestBackend::new(100, 30);
+        let mut terminal = Terminal::new(backend).unwrap();
+        let mut app = App::new(Dashboard::sample());
+        app.reload_error = Some("reload failed — keeping previous data (invalid JSON)".to_string());
+        terminal.draw(|f| render(f, &mut app)).unwrap();
+
+        let buf = terminal.backend().buffer();
+        let text: String = buf.content().iter().map(|c| c.symbol()).collect();
+        assert!(text.contains("reload failed"), "missing reload error");
+        // The month badge stays available on the right.
+        assert!(text.contains("Dec"), "missing month badge");
     }
 
     #[test]

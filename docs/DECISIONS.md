@@ -108,6 +108,11 @@ to load.
 **Consequences:** `cargo run` always shows something meaningful; the unit tests
 use the sample dataset.
 
+*Update:* an invalid (but present) `stats.json` is now reported on stderr at
+startup instead of degrading silently, and an explicit reload (`R`) is strict:
+it keeps the previous dashboard and shows the error in the status bar rather
+than falling back to the sample dataset.
+
 ---
 
 ## D-006 — Testing strategy

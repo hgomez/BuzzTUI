@@ -100,7 +100,7 @@ These bit burned us once; keep them in mind when editing `src/ui.rs`:
 
 ## Keyboard shortcuts
 
-`←` / `→` previous / next month · `R` reload · `Q` / `Esc` quit.
+`←` / `→` previous / next month · `R` reload · `Q` / `Esc` / `Ctrl+C` quit.
 
 ## Commit & PR conventions
 
