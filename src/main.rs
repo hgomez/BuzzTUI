@@ -11,7 +11,8 @@ mod ui;
 use std::io;
 use std::time::Duration;
 
-use crossterm::event::{self, Event, KeyCode, KeyEventKind};
+use crossterm::cursor::Show;
+use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
 use crossterm::execute;
 use crossterm::terminal::{
     EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode,
@@ -40,25 +41,25 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }));
 
     enable_raw_mode()?;
+    let mut app = app::App::new(dashboard);
+    let result = run(&mut app);
+
+    // Restore the terminal on both the success and the error path: without
+    // this, any failure between raw mode and the first successful draw would
+    // leave the terminal in raw mode (no echo, dead keys).
+    let _ = disable_raw_mode();
+    let _ = execute!(io::stdout(), LeaveAlternateScreen);
+    let _ = execute!(io::stdout(), Show);
+
+    result
+}
+
+fn run(app: &mut app::App) -> Result<(), Box<dyn std::error::Error>> {
     let mut stdout = io::stdout();
     execute!(stdout, EnterAlternateScreen)?;
     let backend = CrosstermBackend::new(stdout);
     let mut terminal = Terminal::new(backend)?;
 
-    let mut app = app::App::new(dashboard);
-    let result = run(&mut terminal, &mut app);
-
-    disable_raw_mode()?;
-    execute!(terminal.backend_mut(), LeaveAlternateScreen)?;
-    terminal.show_cursor()?;
-
-    result
-}
-
-fn run(
-    terminal: &mut Terminal<CrosstermBackend<io::Stdout>>,
-    app: &mut app::App,
-) -> Result<(), Box<dyn std::error::Error>> {
     loop {
         terminal.draw(|f| ui::render(f, app))?;
 
@@ -67,6 +68,11 @@ fn run(
             && key.kind == KeyEventKind::Press
         {
             match key.code {
+                // Ctrl+C does not generate a signal in raw mode: handle it
+                // explicitly, alongside the documented quit keys.
+                KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => {
+                    return Ok(());
+                }
                 KeyCode::Char('q') | KeyCode::Esc => return Ok(()),
                 KeyCode::Left => app.previous_month(),
                 KeyCode::Right => app.next_month(),

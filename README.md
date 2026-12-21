@@ -34,7 +34,7 @@ cargo run -- path/to/stats.json
 |-----|--------|
 | `←` / `→` | previous / next month (table highlight) |
 | `R` | reload data from disk |
-| `Q` or `Esc` | quit |
+| `Q`, `Esc` or `Ctrl+C` | quit |
 
 ## Data format
 
@@ -58,7 +58,11 @@ The app reads `data/stats.json` (or the file passed as an argument):
 ```
 
 - `months`: 12 entries, one per month (oldest to newest).
-- If the file is missing or invalid, a sample dataset is used.
+- If the file is missing or invalid, a sample dataset is used (an invalid
+  file is reported on stderr at startup).
+- An explicit reload (`R`) is strict: if the file is missing or invalid, the
+  currently displayed data is kept and the error is shown in the status bar
+  instead of silently falling back to the sample dataset.
 
 ## Getting your real LinkedIn data
 

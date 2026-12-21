@@ -40,10 +40,25 @@ pub struct Dashboard {
     pub months: Vec<MonthStats>,
 }
 
+/// Path of the default stats file, relative to the working directory.
+pub const DEFAULT_DATA_PATH: &str = "data/stats.json";
+
 impl Dashboard {
     /// Loads `data/stats.json` if it exists, otherwise generates sample data.
+    ///
+    /// A missing file is the normal sample-data path (D-005); a file that
+    /// exists but cannot be read or parsed is warned about on stderr, so a
+    /// corrupted `stats.json` never degrades to sample data silently.
     pub fn load_default() -> Self {
-        Self::load_from("data/stats.json").unwrap_or_else(|_| Self::sample())
+        match Self::load_from(DEFAULT_DATA_PATH) {
+            Ok(dashboard) => dashboard,
+            Err(e) => {
+                if Path::new(DEFAULT_DATA_PATH).exists() {
+                    eprintln!("[warning] {e} — using sample data.");
+                }
+                Self::sample()
+            }
+        }
     }
 
     /// Loads a specific JSON file (path passed as a CLI argument).

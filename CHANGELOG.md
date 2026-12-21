@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `R` (reload) no longer silently replaces the displayed data with the sample
+  dataset when `data/stats.json` is missing or invalid: the previous dashboard
+  is kept and the error is shown in the status bar.
+- The terminal is now restored on any startup failure after raw mode is
+  enabled (previously a failure could leave the terminal in raw mode).
+- `Ctrl+C` now quits the app (raw mode swallows the usual SIGINT behaviour).
+
+### Changed
+- An invalid `stats.json` found at startup is reported on stderr instead of
+  silently degrading to the sample dataset (a missing file still silently
+  uses the sample, per D-005).
+
 ### Changed
 - Replaced the Python converter (`tools/convert_linkedin.py`) with a Rust
   binary (`tools/convert_linkedin`, run with

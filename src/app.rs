@@ -1,8 +1,10 @@
 //! Application state and interaction handling.
 
+use std::path::Path;
+
 use ratatui::widgets::TableState;
 
-use crate::data::{Dashboard, MonthStats};
+use crate::data::{DEFAULT_DATA_PATH, Dashboard, MonthStats};
 
 pub struct App {
     pub dashboard: Dashboard,
@@ -10,6 +12,9 @@ pub struct App {
     pub selected: usize,
     /// Selection state of the monthly table (persisted across renders).
     pub table_state: TableState,
+    /// Last reload error, shown in the status bar. The previous dashboard
+    /// stays displayed until a reload succeeds; `None` after a success.
+    pub reload_error: Option<String>,
 }
 
 impl App {
@@ -21,6 +26,7 @@ impl App {
             dashboard,
             selected,
             table_state,
+            reload_error: None,
         }
     }
 
@@ -45,9 +51,28 @@ impl App {
     }
 
     /// Reloads the data from disk.
+    ///
+    /// Unlike the initial load, an explicit reload is strict: if
+    /// `data/stats.json` is missing or invalid, the previous dashboard is
+    /// kept and the error is surfaced in the status bar instead of silently
+    /// swapping real data for the sample dataset.
     pub fn reload(&mut self) {
-        self.dashboard = Dashboard::load_default();
-        self.selected = self.dashboard.months.len().saturating_sub(1);
+        self.reload_from(Path::new(DEFAULT_DATA_PATH));
+    }
+
+    /// Reloads from a specific path (injected so tests do not depend on the
+    /// working directory).
+    pub fn reload_from(&mut self, path: &Path) {
+        match Dashboard::load_from(path) {
+            Ok(dashboard) => {
+                self.dashboard = dashboard;
+                self.selected = self.dashboard.months.len().saturating_sub(1);
+                self.reload_error = None;
+            }
+            Err(e) => {
+                self.reload_error = Some(format!("reload failed — keeping previous data ({e})"));
+            }
+        }
     }
 
     pub fn selected_month(&self) -> Option<&MonthStats> {
@@ -62,5 +87,71 @@ impl App {
         let current = self.dashboard.months[i].total_followers as i64;
         let previous = self.dashboard.months[i - 1].total_followers as i64;
         Some(current - previous)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::PathBuf;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    const ONE_MONTH_JSON: &str = r#"{"profile":{"name":"T","headline":"H"},"months":[{"label":"Jan","total_followers":100,"new_followers":10,"impressions":1000,"profile_views":50,"reactions":20,"engagement_rate":2.0}]}"#;
+
+    /// Fresh temporary directory per test (no shared state, cleaned up after).
+    fn temp_dir(tag: &str) -> PathBuf {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .expect("clock")
+            .subsec_nanos();
+        let dir =
+            std::env::temp_dir().join(format!("buzztui-{}-{tag}-{nanos}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("mkdir");
+        dir
+    }
+
+    #[test]
+    fn reload_replaces_dashboard_on_success() {
+        let dir = temp_dir("ok");
+        let path = dir.join("stats.json");
+        std::fs::write(&path, ONE_MONTH_JSON).expect("write json");
+
+        let mut app = App::new(Dashboard::sample());
+        app.reload_error = Some("stale".to_string());
+        app.reload_from(&path);
+
+        assert_eq!(app.dashboard.profile.name, "T");
+        assert_eq!(app.selected, 0);
+        assert_eq!(app.reload_error, None);
+        std::fs::remove_dir_all(&dir).expect("cleanup");
+    }
+
+    #[test]
+    fn reload_keeps_previous_dashboard_on_error() {
+        let dir = temp_dir("bad");
+        let path = dir.join("stats.json");
+        std::fs::write(&path, "not json").expect("write json");
+
+        let mut app = App::new(Dashboard::sample());
+        app.reload_from(&path);
+
+        // The sample dashboard is still fully there.
+        assert_eq!(app.dashboard.profile.name, "Henri");
+        assert_eq!(app.dashboard.months.len(), 12);
+        // …and the failure is visible in the status bar.
+        let error = app.reload_error.clone().expect("error set");
+        assert!(error.contains("reload failed"));
+        assert!(error.contains("invalid JSON"));
+        std::fs::remove_dir_all(&dir).expect("cleanup");
+    }
+
+    #[test]
+    fn reload_missing_file_is_an_error_not_a_fallback() {
+        let dir = temp_dir("missing");
+        let mut app = App::new(Dashboard::sample());
+        app.reload_from(&dir.join("absent.json"));
+        assert!(app.reload_error.is_some());
+        assert_eq!(app.dashboard.profile.name, "Henri");
+        std::fs::remove_dir_all(&dir).expect("cleanup");
     }
 }
