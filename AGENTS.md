@@ -18,7 +18,7 @@ falls back to a built-in sample dataset otherwise.
 | TUI rendering  | `ratatui` 0.29                              |
 | Terminal/input | `crossterm` 0.28                            |
 | Data           | `serde` + `serde_json`                      |
-| Converter      | Python 3 (stdlib; `openpyxl` optional for XLSX) |
+| Converter      | Rust binary `convert-linkedin` (`csv`, `calamine`, `zip`) |
 
 ## Commands
 
@@ -29,8 +29,8 @@ cargo build --release          # release build -> target/release/buzztui
 cargo test                     # unit tests (in src/ui.rs)
 cargo clippy                   # lint; must stay warning-free
 
-python3 tools/convert_linkedin.py --selftest                    # converter demo/validation
-python3 tools/convert_linkedin.py Data.zip --out data/stats.json # real export -> JSON
+cargo run -p convert-linkedin -- --selftest                        # converter demo/validation
+cargo run -p convert-linkedin -- Data.zip --out data/stats.json    # real export -> JSON
 ```
 
 ## Architecture
@@ -42,7 +42,7 @@ src/
   data.rs   Profile / MonthStats / Dashboard models, JSON loading, sample data
   ui.rs     all Ratatui rendering + unit tests
 tools/
-  convert_linkedin.py   LinkedIn export (CSV/XLSX/ZIP) -> stats.json
+  convert_linkedin/     Rust converter: LinkedIn export (CSV/XLSX/ZIP) -> stats.json
 data/
   stats.json            the stats the app reads
 docs/
@@ -61,7 +61,7 @@ docs/
 ## Data format (the contract)
 
 `data/stats.json` — this schema is shared by the Rust app (`src/data.rs`) and
-the Python converter (`tools/convert_linkedin.py`):
+the Rust converter (`tools/convert_linkedin/src/convert.rs`):
 
 ```json
 {
@@ -127,7 +127,7 @@ Rules:
 - Update `CHANGELOG.md` under `[Unreleased]` for user-facing changes.
 - Ensure `cargo test` and `cargo clippy` pass (warning-free).
 - Flag any data-schema change: it affects both `src/data.rs` and
-  `tools/convert_linkedin.py` (they share the same contract).
+  `tools/convert_linkedin/src/convert.rs` (they share the same contract).
 
 ## Decisions & history
 

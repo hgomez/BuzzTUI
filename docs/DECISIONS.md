@@ -21,8 +21,8 @@ rate-limited, or non-compliant.
 **Decision:** The app stays fully offline. It reads a JSON file
 (`data/stats.json`) and falls back to a built-in sample dataset when the file is
 missing or invalid. Real data comes from a LinkedIn data export
-(*Settings & privacy → Get a copy of your data*) converted by
-`tools/convert_linkedin.py`.
+(*Settings & privacy → Get a copy of your data*) converted by the bundled
+converter (see D-004, D-016).
 
 **Consequences:** No network code, no secrets, no auth. Users must export their
 data manually. The JSON schema is the contract between the converter and the app.
@@ -76,11 +76,12 @@ compared to older examples/tutorials, causing ~12 compile errors initially.
 **Context:** LinkedIn CSV/XLSX export layouts vary between accounts and over
 time; fixed column positions are brittle.
 
-**Decision:** `tools/convert_linkedin.py` detects columns by keyword (date,
-impressions, reactions, comments, clicks, profile view) rather than by position.
-It accepts a ZIP archive or a folder, parses ~10 date formats plus unix
-timestamps, and aggregates posts month-by-month. Follower totals come from a
-followers/connections file with dates when present, otherwise from `--followers N`.
+**Decision:** The converter detects columns by keyword (date, impressions,
+reactions, comments, clicks, profile view) rather than by position. It accepts
+a ZIP archive or a folder, parses ~10 date formats plus unix timestamps, and
+aggregates posts month-by-month. Follower totals come from a
+followers/connections file with dates when present, otherwise from
+`--followers N`.
 
 **Consequences / limits:**
 - "Profile views" are rarely present in exports → the column stays 0 unless a
@@ -88,6 +89,9 @@ followers/connections file with dates when present, otherwise from `--followers 
 - Follower history is optional; without it the total is flat (`--followers`).
 - XLSX requires `openpyxl` (`pip install openpyxl`); CSV works with stdlib only.
 - `--selftest` generates a synthetic export and validates the output schema.
+
+*Update (D-016):* the converter is now the Rust binary `convert-linkedin`;
+XLSX is supported natively (`calamine`), with the same keyword-driven approach.
 
 ---
 
@@ -113,11 +117,11 @@ use the sample dataset.
 **Decision:** Three layers of verification:
 1. Rust unit tests in `src/ui.rs` using `TestBackend` (render without panic,
    navigation wrap-around).
-2. Python `--selftest` for the converter (schema + JSON validity).
+2. Converter `--selftest` (schema + JSON validity).
 3. End-to-end manual checks via `tmux` (capture the real TUI output).
 
-**Consequences:** `cargo test`, `cargo clippy` and `python3 … --selftest` are the
-gate for any change.
+**Consequences:** `cargo test --workspace`, `cargo clippy` and
+`cargo run -p convert-linkedin -- --selftest` are the gate for any change.
 
 ---
 
@@ -128,7 +132,7 @@ gate for any change.
 **Context:** The project was renamed to a more general brand.
 
 **Decision:** Crate/binary `buzztui`, TUI header `BuzzTUI`, README title, and the
-project folder `GitHub/BuzzTUI`. The converter keeps its name `convert_linkedin.py`
+project folder `GitHub/BuzzTUI`. The converter keeps its `convert_linkedin` name
 and its LinkedIn references because the data source is still LinkedIn.
 
 **Consequences:** The build artifact is `target/release/buzztui`. The old folder
@@ -347,9 +351,40 @@ was re-pushed. Releases ship plain `tar.gz`/`zip` + checksums (no `.deb`/`.rpm`
 
 ---
 
+## D-016 — Port the converter from Python to Rust
+
+**Status:** accepted
+
+**Context:** The converter was a Python 3 script (`tools/convert_linkedin.py`),
+requiring a Python interpreter and, for XLSX exports, an optional `openpyxl`
+install. Maintaining two toolchains for one purpose added setup friction, and
+review of the script surfaced robustness gaps: non-atomic `stats.json` writes,
+no zip-bomb guard, and a hard abort of the whole conversion when a single CSV
+file was undecodable.
+
+**Decision:** Replace the script with a Rust binary in
+`tools/convert_linkedin` (workspace member, run with
+`cargo run -p convert-linkedin`). The CLI (`--out`, `--name`, `--headline`,
+`--followers`, `--selftest`), the keyword-driven column detection and the
+`stats.json` schema are unchanged, so user workflows are untouched.
+Dependencies: `csv`, `calamine` (XLSX built in — no optional install), `zip`,
+`serde`/`serde_json`. Improvements over the Python version:
+- ZIP extraction enforces a 500 MB uncompressed-size limit (zip bombs) and
+  skips entries with unsafe (`../…`) paths (`enclosed_name`).
+- `stats.json` is written atomically (temporary file + rename).
+- An undecodable CSV is skipped with a warning instead of aborting.
+- The temporary extraction directory is removed on exit (the Python version
+  leaked it).
+
+**Consequences:** One toolchain end-to-end; CI lint/test/build now run with
+`--workspace`. The old `tools/convert_linkedin.py` is removed. The JSON schema
+contract above is unchanged; the converter defines its own mirror structs
+(`convert.rs`) kept in sync by the conversion tests.
+
+---
+
 ## Known limitations (not decisions, but worth tracking)
 
 - No LinkedIn public API → data must be exported manually.
 - Profile views often missing from exports.
 - Follower history only available if the export includes dated followers.
-- XLSX support depends on `openpyxl` being installed.

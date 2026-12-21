@@ -64,27 +64,27 @@ The app reads `data/stats.json` (or the file passed as an argument):
 
 1. On LinkedIn: **Settings & privacy** → **Get a copy of your data**.
 2. LinkedIn emails you a ZIP archive with your statistics as CSV/XLSX.
-3. Convert it with the provided script (see below), then run the app.
+3. Convert it with the provided converter (see below), then run the app.
 
 > LinkedIn does not provide a simple public API for these statistics, so the app
 > stays offline and relies on your exports.
 
-## Conversion script `tools/convert_linkedin.py`
+## Converter `tools/convert_linkedin`
 
-Converts a LinkedIn export (CSV/XLSX) into `stats.json`. The script is
+Converts a LinkedIn export (CSV/XLSX/ZIP) into `stats.json`. The converter is
 **keyword-driven**: it detects columns by their name (impressions, reactions,
 comments, date…) rather than by position, so it tolerates LinkedIn's format
 variants.
 
 ```bash
 # From the LinkedIn ZIP archive:
-python3 tools/convert_linkedin.py Data.zip --name "Henri" --out data/stats.json
+cargo run -p convert-linkedin -- Data.zip --name "Henri" --out data/stats.json
 
 # From an already-unpacked folder, setting your current follower total:
-python3 tools/convert_linkedin.py ./my-export/ --followers 1401
+cargo run -p convert-linkedin -- ./my-export/ --followers 1401
 
 # Demo without real data (generates a fake export + validates the output):
-python3 tools/convert_linkedin.py --selftest
+cargo run -p convert-linkedin -- --selftest
 ```
 
 Options:
@@ -97,7 +97,7 @@ Options:
 | `--followers N` | current follower total (if the export has no history) |
 | `--selftest` | tests the pipeline with synthetic data |
 
-What the script extracts:
+What the converter extracts:
 - **posts/shares file** (impressions, reactions, comments, clicks)
   → aggregated month by month.
 - **followers/connections file with a date** → real follower total per month,
@@ -105,8 +105,12 @@ What the script extracts:
 - otherwise, follower total = `--followers` (flat) with a warning.
 
 > **Profile views** are rarely included in LinkedIn exports: the column is only
-> filled if a "profile view" field exists. For XLSX, install `openpyxl`
-> (`pip install openpyxl`).
+> filled if a "profile view" field exists. XLSX support is built in (`calamine`):
+> no optional Python dependency is needed.
+>
+> The converter extracts ZIP archives defensively: entries with unsafe paths
+> (`../…`) are skipped and archives whose uncompressed size exceeds 500 MB are
+> rejected. `stats.json` is written atomically (temp file + rename).
 
 ## Continuous integration
 
@@ -114,9 +118,9 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every push / pull request to
 `main`/`master`, across `ubuntu-latest` and `macos-latest`:
 
 - `cargo fmt --all --check` — formatting
-- `cargo clippy --all-targets --locked -- -D warnings` — lint (warnings are errors)
-- `cargo test --all-targets --locked` — tests
-- `cargo build --release --locked` — release build
+- `cargo clippy --workspace --all-targets --locked -- -D warnings` — lint (warnings are errors)
+- `cargo test --workspace --all-targets --locked` — tests
+- `cargo build --workspace --release --locked` — release build
 
 Dependencies are cached with `Swatinem/rust-cache@v2`.
 
@@ -136,7 +140,7 @@ src/
   data.rs   — data model + JSON loading + sample data
   ui.rs     — Ratatui rendering (KPI, bars, sparklines, table, status) + tests
 tools/
-  convert_linkedin.py — convert LinkedIn export (CSV/XLSX) → stats.json
+  convert_linkedin/ — convert LinkedIn export (CSV/XLSX/ZIP) → stats.json
 data/
   stats.json — your statistics
 AGENTS.md     — guidance for AI agents working on this repo

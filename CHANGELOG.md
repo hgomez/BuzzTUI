@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Replaced the Python converter (`tools/convert_linkedin.py`) with a Rust
+  binary (`tools/convert_linkedin`, run with
+  `cargo run -p convert-linkedin`, D-016). Same CLI, same keyword-driven
+  column detection, same `stats.json` schema. XLSX support is now built in
+  (`calamine`), no Python toolchain or optional `openpyxl` install is needed.
+
+### Security
+- The converter now rejects ZIP archives whose uncompressed size exceeds
+  500 MB (zip bombs) and skips entries with unsafe (`../…`) paths.
+- `stats.json` is written atomically (temporary file + rename), so an
+  interrupted conversion can no longer leave a truncated file behind.
+- A single undecodable CSV file is skipped with a warning instead of aborting
+  the whole conversion.
+
 ## [0.1.0] — 2026-12-20
 
 First release of BuzzTUI — a LinkedIn statistics TUI dashboard.
