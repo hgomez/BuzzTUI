@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+
+- Upgrade `zip` from 2 to 9 in `convert-linkedin`, closing 6 RUSTSEC advisories
+  on ZIP extraction (symlink escape, SUID/SGID preservation, unauthenticated
+  AES entries, process abort).
 - `R` (reload) now reloads the file the app was started with: previously,
   `cargo run -- my-file.json` followed by `R` reloaded `data/stats.json`
   instead.
