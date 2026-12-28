@@ -15,8 +15,8 @@ falls back to a built-in sample dataset otherwise.
 | Concern        | Choice                                      |
 | -------------- | ------------------------------------------- |
 | Language       | Rust (edition 2024)                         |
-| TUI rendering  | `ratatui` 0.29                              |
-| Terminal/input | `crossterm` 0.28                            |
+| TUI rendering  | `ratatui` 0.30                              |
+| Terminal/input | `crossterm` 0.29                            |
 | Data           | `serde` + `serde_json`                      |
 | Converter      | Rust binary `convert-linkedin` (`csv`, `calamine`, `zip`) |
 
@@ -82,13 +82,13 @@ the Rust converter (`tools/convert_linkedin/src/convert.rs`):
 
 `months` must contain **12 entries**, oldest → newest.
 
-## Ratatui 0.29 gotchas (important)
+## Ratatui 0.30 gotchas (important)
 
 These bit burned us once; keep them in mind when editing `src/ui.rs`:
 
 - Build widgets with `Default::default()` + fluent setters (`.data()`,
   `.style()`, `.ratio()`, `.gauge_style()`). There is **no `::new()`** for
-  `BarChart` / `Sparkline` / `Gauge` in 0.29.
+  `BarChart` / `Sparkline` / `Gauge` in 0.30.
 - Use `Margin::new(rows, cols)` — `Margin::horizontal(n)` does not exist.
 - `render(f, app: &mut App)` takes `&mut App`, because `render_stateful_widget`
   requires `&mut TableState`.

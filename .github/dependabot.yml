@@ -8,3 +8,12 @@ updates:
       interval: weekly
     commit-message:
       prefix: chore
+
+  # Keep Rust dependencies up to date. The root manifest is a Cargo workspace,
+  # so members such as tools/convert_linkedin are covered by this single entry.
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
