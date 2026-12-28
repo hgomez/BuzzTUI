@@ -5,7 +5,7 @@ edition = "2024"
 description = "Converts a LinkedIn data export (ZIP/CSV/XLSX) into a stats.json for BuzzTUI"
 
 [dependencies]
-calamine = "0.40"
+calamine = "0.41"
 csv = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

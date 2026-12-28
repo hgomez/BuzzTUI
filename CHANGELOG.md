@@ -31,6 +31,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Ctrl+C` now quits the app (raw mode swallows the usual SIGINT behaviour).
 
 ### Changed
+- Updated Rust dependencies: `ratatui` 0.29 → 0.30.2 and `crossterm` 0.28 →
+  0.29, plus `calamine` 0.40 → 0.41 in the converter. No API changes were
+  needed (`zip` 2 → 9 was already handled in a previous change).
+- Bumped the Plumber action to v0.7.40 (workflow and `mise.toml` stay aligned).
+- Dependabot now also tracks the `cargo` ecosystem, so crate updates are
+  proposed automatically alongside the SHA-pinned GitHub Actions.
 - `Dashboard::load_from` warns on stderr when a stats file holds anything
   other than 12 months (the dashboard is designed for a full year; the data
   is still loaded).
