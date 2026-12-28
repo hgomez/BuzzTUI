@@ -52,8 +52,8 @@ jobs:
         # third-party installer is needed (D-012). `target add` is a no-op when
         # the host triple already matches the target.
         run: |
-          rustup toolchain install 1.100 --profile minimal
-          rustup default 1.100
+          rustup toolchain install 1.101.0 --profile minimal
+          rustup default 1.101.0
           rustup target add ${{ matrix.target }}
 
       - name: Cache cargo registry & build

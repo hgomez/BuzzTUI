@@ -31,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Ctrl+C` now quits the app (raw mode swallows the usual SIGINT behaviour).
 
 ### Changed
+- CI and release workflows now pin the Rust toolchain to **1.101.0** (was
+  1.100), matching the local development toolchain again.
 - Updated Rust dependencies: `ratatui` 0.29 → 0.30.2 and `crossterm` 0.28 →
   0.29, plus `calamine` 0.40 → 0.41 in the converter. No API changes were
   needed (`zip` 2 → 9 was already handled in a previous change).

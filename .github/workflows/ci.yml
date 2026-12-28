@@ -39,8 +39,8 @@ jobs:
         # capped the score at 97/100 (D-012). Pinning the version keeps CI
         # deterministic and matches the local toolchain.
         run: |
-          rustup toolchain install 1.100 --profile minimal --component rustfmt,clippy
-          rustup default 1.100
+          rustup toolchain install 1.101.0 --profile minimal --component rustfmt,clippy
+          rustup default 1.101.0
 
       - name: Cache cargo registry & build
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
