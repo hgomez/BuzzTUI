@@ -1,6 +1,6 @@
 [package]
 name = "buzztui"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "TUI dashboard (Ratatui) for your LinkedIn stats, with a 12-month progress chart"
 
