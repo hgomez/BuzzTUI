@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] — 2026-12-28
+
 ### Fixed
 
 - Upgrade `zip` from 2 to 9 in `convert-linkedin`, closing 6 RUSTSEC advisories
@@ -45,8 +47,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An invalid `stats.json` found at startup is reported on stderr instead of
   silently degrading to the sample dataset (a missing file still silently
   uses the sample, per D-005).
-
-### Changed
 - Replaced the Python converter (`tools/convert_linkedin.py`) with a Rust
   binary (`tools/convert_linkedin`, run with
   `cargo run -p convert-linkedin`, D-016). Same CLI, same keyword-driven
